@@ -1,0 +1,49 @@
+\section{Alarm memory under time-varying component probabilities}
+\label{app:policies}
+
+The following calculations connect the replay to the policy analysis in Sections~2.4--2.5 of \citet{asaadi2026}. Let $G_t(y)=\alpha_t P(y)+(1-\alpha_t)Q(y)$. With independent unfiltered observations and $a_t=\Prob(A_t=1)$, conditioning on the previous state gives
+\begin{equation}
+ a_t=(1-a_{t-1})[1-G_t(h)]+a_{t-1}[1-G_t(h-d)].
+\end{equation}
+In stationary normal operation, the equilibrium active probability is $[1-P(h)]/[1-P(h)+P(h-d)]$ when the denominator is positive. During a transition the recursion propagates the preceding state. If the alarm is initially inactive at $b$ before the first update and $Q(h)<1$, the AAD in Eq.~\eqref{eq:aad} can be evaluated as
+\begin{equation}
+ \frac{\AAD}{\Delta}=
+ \sum_{k=b}^{c-1}\prod_{i=b}^{k}G_i(h)
+ +\left(\prod_{i=b}^{c-1}G_i(h)\right)\frac{Q(h)}{1-Q(h)} .
+ \label{eq:finite}
+\end{equation}
+The last term assumes continuation in the fault zone indefinitely.
+
+For independent Gaussian component draws with means $\mu_p,\mu_q$ and variances $\sigma_p^2,\sigma_q^2$, let $C_{t,k}$ be the coefficient of $z^k$ in
+\begin{equation}
+ \prod_{i=0}^{m-1}\big[(1-\alpha_{t-i})+\alpha_{t-i}z\big].
+\end{equation}
+This is the probability of $k$ normal draws in a full window. Conditional on their number, the sum of observations is Gaussian. For $d=0$ the probability of no alarm is
+\begin{equation}
+ \Prob(Y_t\le h)=
+ \sum_{k=0}^{m} C_{t,k}\,
+ \Phi\!\left(\frac{mh-k\mu_p-(m-k)\mu_q}
+ {\sqrt{k\sigma_p^2+(m-k)\sigma_q^2}}\right),
+\end{equation}
+where $\Phi$ is the standard normal distribution function. This lower tail describes silence at a single time. A delay calculation would need the joint law of overlapping windows. The reactor replay does not impose Gaussian component densities or use this marginal expression to estimate delay.
+
+\section{Reactor balances and nominal parameters}
+\label{app:cstr}
+
+In the source simulation, $C$ is reactant concentration, $T_r$ is reactor temperature, $T_c$ is coolant temperature, and subscript $i$ denotes an inlet. Write $Q_v$ for feed flow and $Q_c$ for coolant flow. With $k=k_0\exp[-E_a/(RT_r)]$, the balances in Eqs.~(2.38)--(2.40) of \citet{asaadi2026} are
+\begin{align}
+ \dot C &= (Q_v/V)(C_i-C)-a kC+\nu_1,\\
+ \dot T_r &= (Q_v/V)(T_i-T_r)
+ -\frac{a\Delta H_r kC}{\rho C_p}
+ -\frac{\xi UA(T_r-T_c)}{\rho C_p V}+\nu_2,\\
+ \dot T_c &= (Q_c/V_c)(T_{ci}-T_c)
+ +\frac{\xi UA(T_r-T_c)}{\rho_c C_{pc}V_c}+\nu_3 .
+\end{align}
+Here $a$ and $\xi$ denote the reaction and heat-transfer multipliers ($a$ and $b$ in the source), and $\nu_i$ denote process disturbances. The reported parameters are $\Delta H_r=-2.0\times10^5$~cal/mol, $UA=7.2\times10^5$~cal/(min\,K), $k_0=7.2\times10^{10}$~min$^{-1}$, $E_a/R=10^4$~K, $\rho=\rho_c=1000$~g/L and $C_p=C_{pc}=1$~cal/(g\,K). These equations describe the process that generated the record. The replay starts from the temperature series and does not require assumptions about unreported input and fault trajectories.
+
+\section{Numerical conventions}
+\label{app:implementation}
+
+The initial free fit uses 120 observations from each end. With normalised kernel weights $v_i$ we set $n_{\rm eff}=1/\sum_i v_i^2$ and multiply the weighted sample standard deviation, corrected by the divisor $1-\sum_i v_i^2$, by $n_{\rm eff}^{-1/5}$. Logistic score equations are solved on centred and scaled time, with the stated initial coefficients applied to minutes. The density floor is applied to the responsibility denominator and the log argument.
+
+For the anchored fits we maximise Eq.~\eqref{eq:ll} using bounded quasi-Newton iterations from $(0,0)$, $(1,-1)$ and $(2,-5)$, retaining the highest attained objective. We bound the intercept by $[-20,20]$ and the slope by $[-20,0]$. The constant model estimates only the intercept. The gradient is $\sum_{t\in I}(\gamma_t-\alpha_t)(1,u_t)^\mathsf{T}$. A separate Newton implementation using direct Gaussian sums reproduced the held-out responsibilities to within $5\times10^{-8}$ and the block log-score differences to within $10^{-6}$ nat. A separate state-by-state replay reproduced the decisions on both grids.

@@ -1,0 +1,24 @@
+\section{Engineering implications and limitations}
+\label{sec:discussion}
+
+\subsection{Define the required action before selecting a limit}
+
+The outcome most sensitive to the alarm philosophy is whether a second excursion requires a second warning. For a cooling fault that demands one sustained corrective action, a continuously active alarm can be appropriate until the operator confirms recovery. A new annunciation for every short excursion could then be a nuisance. For a disturbance that requires a fresh check after every recovery, holding the alarm through the recovery can conceal that need. The distinction determines whether the relevant reference is the entire abnormal zone, an individual faulty sample or a new run. Equations~\eqref{eq:gap} and \eqref{eq:empirical} quantify why these references cannot be interchanged.
+
+An engineering review should therefore start with the consequence of inaction, the time available to respond and the evidence required to declare a recovery. Once these are agreed, $H$ follows from the time budget remaining for detection after reserving time for the operator and the process response. The grouping of excursions should reflect the rearming requirement. A single-sample return to normal is a particularly demanding rearming rule. The case at minute 586 provides a concrete test for a review team. Would the action taken at minute 585 still protect the reactor at minute 587?
+
+A feasible setting for one tag can still produce excessive message load. The selected coarse setting produces 150 starts over 20~h, or 7.5 per hour, concentrated in a single transition and the subsequent fault. The replay includes neither suppression after operator action nor the concurrent alarms that a real disturbance might generate. An operating site should examine peak message rates across its console, persistent alarm duration, priority and operator response alongside the single-tag results. The calculated setting is a candidate for that review.
+
+\subsection{What the comparison can establish}
+
+The source allocation and the alternative fits all use the same temperature that drives the comparator. A high temperature increases both the tendency to trip and the estimated probability of a faulty sample. This dependence can make agreement appear stronger than it would against independent event labels. Holding blocks out of the mixing fit tests the distributional model, but the design search still uses the entire record. Even agreement across bandwidths cannot establish a physical fault detection rate or a reduction in plant risk.
+
+A second limitation is temporal dependence. Equation~\eqref{eq:mix} specifies time-dependent marginals. Processes with identical marginals can have very different run lengths. For this reason we count episodes on the ordered record and reserve Eq.~\eqref{eq:aad} for an independence calculation. The sampling interval also limits interpretation. A run represented by one observation may have begun or ended between scans. Finally, hourly input disturbances can alter the normal density. A site with several operating modes should calibrate reference densities within modes before attributing a change in mixture weight to a developing fault.
+
+A prospective evaluation should retain the injected fault signal or a separate maintenance and intervention log, fix all design limits before examining the test runs and replay the chosen rule on independent operating histories. Those histories should include benign load changes, isolated transients and faults with different recurrence intervals. Recording actual acknowledgement and clearance times would allow the fresh-warning rule to be assessed against the actions it is intended to support.
+
+\section{Conclusions}
+
+The onset of an intermittent fault defines when supervision becomes important, but it does not assign a faulty state to every later sample. A time-varying mixture supplies both a trend in fault prevalence and observation-specific evidence about the state. Separating the two explains how a smooth transition can yield intermittent false and missed alarm evaluations. A second separation, between active samples and fresh warnings, exposes the role of alarm memory.
+
+In the reconstructed reactor record, 695 of 708 quiet transition samples coincided with normal assignments. At 437.2~K a 2~K deadband removed seven starts relative to the unmodified comparator, six after the fault became persistent. A two-sample average instead removed many short warnings. The constrained search selected a different trip point when an immediate warning was required, and the refined search produced six equally low counts. The useful design outcome is therefore a small set of choices linked to explicit response requirements. Independent fault and action histories are needed to decide which requirement applies in service.

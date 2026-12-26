@@ -1,0 +1,57 @@
+\section{Selecting a setting under response constraints}
+\label{sec:design}
+
+\subsection{Replay of the alarm logic}
+
+A setting $\theta=(h,d,m)$ comprises an upper trip point $h$, a non-negative deadband width $d$ and a positive integer averaging length $m$. With $k_t=\min(m,t+1)$, define
+\begin{align}
+ Y_t&=\frac{1}{k_t}\sum_{i=0}^{k_t-1}x_{t-i},&
+ A_t&=\ind\{Y_t>h-dA_{t-1}\},&
+ B_t&=(1-A_{t-1})A_t .
+ \label{eq:logic}
+\end{align}
+Here $A_{-1}=0$. An inactive alarm trips above $h$. An active alarm clears at or below $h-d$. A fresh annunciation corresponds to $B_t=1$. The running mean uses only available measurements during initialisation. The replay carries both the filter history and the alarm state through zone and evaluation-block boundaries. Resetting either at an inferred fault onset would give the controller access to the event it is meant to detect.
+
+\subsection{First warning and recurrent warnings}
+\label{sec:delay}
+
+The usual onset delay $D$ counts the samples from $b$ to the first alarm, given that the alarm was initially inactive. For independent draws, $m=1$ and a persistent fault zone, define $S_t$ by Eq.~\eqref{eq:quiet} and use $S_t=Q(h)$ for $t\ge c$. The first-crossing distribution and its expectation are
+\begin{align}
+ \Prob(D=j)&=(1-S_{b+j})\prod_{i=0}^{j-1} S_{b+i},\quad j=0,1,\ldots,\\
+ \AAD&=\Delta\sum_{j=0}^{\infty}\prod_{i=0}^{j}S_{b+i}.
+ \label{eq:aad}
+\end{align}
+The empty product is one. The mean is finite when $Q(h)<1$. The deadband affects clearance only after the first crossing. With overlapping filtered windows the independence argument fails, even for independent raw measurements. \ref{app:policies} gives the corresponding marginal calculations and explains why we replay the complete sequence.
+
+A short onset delay says little about later recurrences. Let $[l_j,r_j]$, $j=1,\ldots,J$, be the maximal contiguous runs of $\hat Z_t=1$ within $\RZ$, including both endpoints. Suppose that each run calls for a fresh annunciation no later than $H$ sample intervals after it begins and while the fault is still present. The fraction of uncovered runs is
+\begin{equation}
+ E_H=\frac{1}{J}\sum_{j=1}^{J}
+ \ind\!\left\{\sum_{t=l_j}^{\min(r_j,l_j+H)} B_t=0\right\}.
+ \label{eq:run}
+\end{equation}
+A one-sample run has only one opportunity for warning, irrespective of $H$. A warning after clearance receives no credit. An alarm already active when a run begins also receives no credit unless it clears and trips again within the window. This is an explicit response convention. If one intervention covers a cluster of excursions, those excursions should be grouped before applying Eq.~\eqref{eq:run}. Equation~\eqref{eq:run} covers rising-zone runs only. If persistent failure calls for a different operator response, the site should impose a separate warning deadline at $c$. With $J=0$ the run constraint cannot be certified from that record.
+
+\subsection{Design across alternative allocations}
+
+Let $\scen$ index plausible sequences of normal responsibilities. Each sequence $s$ gives the weights in Eq.~\eqref{eq:soft} within $\RZ$ and the runs for Eq.~\eqref{eq:run} at the common cut $\tau$. In $\NZ$ and $\FZ$ the assumed weights are one and zero, respectively. For each setting, define
+\begin{align}
+ F(\theta)&=\max\{F_{\NZ},\max_{s\in\scen} F_{\RZ}^{(s)}\},&
+ M(\theta)&=\max\{M_{\FZ},\max_{s\in\scen} M_{\RZ}^{(s)}\},\notag\\
+ E(\theta)&=\max_{s\in\scen}E_H^{(s)},&
+ L(\theta)&=\sum_{t=0}^{T}B_t .
+ \label{eq:worst}
+\end{align}
+The maxima keep a long, readily detected permanent fault from compensating for missed intermittent episodes. They also prevent a favourable allocation for one index from hiding a violation under another. The finite set $\scen$ describes sensitivity to specified modelling choices. Its envelope has no confidence level.
+
+For fixed limits $(f_{\max},m_{\max},e_{\max})$ and a set $\settings$ of available configurations, solve
+\begin{equation}
+ \begin{aligned}
+ \underset{\theta\in\settings}{\operatorname{minimise}}\quad &L(\theta)\\
+ \text{subject to}\quad &F(\theta)\le f_{\max},\quad M(\theta)\le m_{\max},
+ \quad E(\theta)\le e_{\max}.
+ \end{aligned}
+ \label{eq:selection}
+\end{equation}
+First replay each candidate once. Then score the stored alarm sequence under every allocation and remove any setting that violates a limit. Among those with the fewest starts, prefer the smallest $E$, then $M$, then $F$, followed by smaller $m$, $d$ and $h$, in that order. This tie rule gives priority to recurrence coverage at equal message count. Enumeration returns a global minimiser on the specified finite set or an explicit infeasibility result. Running sums of the input and of $B_t$ make the work proportional to $|\settings||\scen|(T+1)$ after fitting.
+
+An engineer can change a response limit without redefining any individual score. In particular, adding an extreme trip point to the search cannot rescale the performance of settings already assessed. The limit on $F$ concerns the fraction of normal exposure spent in alarm. It is distinct from a limit on messages per hour. The count $L$ is comparable across candidates because the replay horizon is identical.

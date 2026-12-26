@@ -1,0 +1,156 @@
+\section{Case study: high-temperature alarm on a stirred-tank reactor}
+\label{sec:case}
+
+\subsection{Plant, operating conditions and data provenance}
+
+The benchmark is the jacketed continuous stirred-tank reactor (CSTR) in Section~2.6 of \citet{asaadi2026}. The dissertation identifies the example documented by \citet{mathworks2023} as the basis for the simulation. An irreversible exothermic reaction converts A to B. The reactor temperature affects the reaction rate through the Arrhenius law. The temperature controller adjusts the coolant flow, which is limited to 10--200~L/min. The reported proportional gain is 1.0 and the integral time is 0.2~min. The reactor and jacket volumes are 150 and 10~L, respectively, and the feed flow is 100~L/min. \ref{app:cstr} gives the balances and thermal parameters.
+
+The simulation covers 20~h. Feed concentration, inlet temperature and coolant inlet temperature are perturbed around their nominal values every 60~min. The source describes a disturbance introduced at 100~min and records temperature at one-minute intervals. The objective is to configure a high alarm on the reactor temperature signal already used by the control loop. The temperature record alone does not establish the physical cause of the intermittent disturbance. In particular, the analysis does not assume a particular valve failure.
+
+We reconstructed the 1,201 observations at minutes 0 through 1,200 from vector marker centres in Figures~2.18(b) and 2.19 of \citet{asaadi2026}. The first plot gives time and temperature. The second gives temperature and the posterior normal responsibility. Matching points in drawing order allows two independent coordinate conversions of the same temperature. The maximum absolute difference was below $0.0002\K$, and each time coordinate lay within 0.025~min of its assigned integer. These checks establish graphical consistency only. The reconstruction does not recover the original simulator inputs, unrounded parameter values or the injected fault-state history. All comparisons below use this one reconstructed trajectory.
+
+\begin{table}[tbp]
+\centering
+\caption{Operating zones of the reconstructed reactor record. The endpoints follow Table~2.4 of \citet{asaadi2026}. Standard deviations are sample estimates.}
+\label{tab:zones}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Zone & Minutes & Samples & Mean (K) & Std.\ dev.\ (K)\\
+\midrule
+Normal operation & 0--100 & 101 & 430.92 & 2.54\\
+Rising & 101--996 & 896 & 433.10 & 4.77\\
+Fault & 997--1,200 & 204 & 440.92 & 2.53\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{When does intermittent operation begin and end?}
+
+The first reported responsibility below $\eta=0.05$ occurs at minute 101. The temperature jumps from 429.55 to 441.27~K and returns to 430.80~K one minute later. The corresponding normal responsibilities are 0.998, 0.00076 and 0.997. The next hot excursion occurs at minute 106. A permanent-fault reference starting at minute 101 would score all four intervening samples as misses for a comparator that remained quiet during that interval.
+
+The first $W=5$ consecutive responsibilities below 0.05 occur at minutes 997--1,001. Backdating the transition to minute 997 reproduces the reported zones in Table~\ref{tab:zones}. The designation of the last zone as faulty is an operating convention. Four of its 204 preliminary responsibilities are at least 0.5. We retain the endpoint convention for every design so that changing a candidate alarm cannot alter its evaluation interval.
+
+With $\tau=0.5$, the rising zone contains 695 normal and 201 faulty assignments. The assigned state changes 301 times within this zone. The 151 fault runs comprise 120 of length one, 18 of length two, eight of length three, four of length four and one of length five. The first and last blocks of 112 samples contain 12 and 41 faulty assignments, respectively. Thus an increasing frequency of hot samples coexists with very short individual excursions.
+
+\begin{figure}[tbp]
+ \centering
+ \includegraphics[width=\linewidth]{figures/record.pdf}
+ \caption{Reconstructed temperature and estimated evolution of the fault mixture. (a) The shaded endpoints supply the two kernel density estimates. (b) The line shows $1-\alpha_t$ fitted to the full rising zone at the nominal bandwidth. Squares give the fraction of samples assigned to the fault component by the source responsibilities in each block. (c) Each bar compares two models fitted without the indicated block. Positive values favour time-varying mixing.}
+ \label{fig:record}
+\end{figure}
+
+\subsection{Sensitivity of the mixture fit}
+\label{sec:sensitivityfit}
+
+We first examined whether an unrestricted smoothed fit would reproduce the source responsibilities. We implemented the iteration in Section~\ref{sec:fit} with the initial coefficients $(5,-0.1)$ on time in minutes, Scott bandwidths, a density floor of $10^{-10}$, a log-likelihood change tolerance of $10^{-5}$ and a 100-iteration limit, following Table~2.3 of \citet{asaadi2026}. The iteration reached the limit without meeting the tolerance. At that point it assigned only 29 of the 896 transition samples to the faulty component. The first five-sample window below 0.05 began at minute 1,002. This discrepancy makes the choice of estimation procedure consequential. We retain the source assignments as a reference and do not treat the unconverged iterate as a fitted model. \ref{app:implementation} specifies the numerical conventions.
+
+For the anchored analysis, let $\sigma_j$ and $n_j$ denote the sample standard deviation and size of endpoint zone $j$. We used Gaussian kernel bandwidths $s_j=\kappa\sigma_j n_j^{-1/5}$, with $\kappa\in\{0.8,1,1.2\}$. At $\kappa=1$, fitting Eq.~\eqref{eq:ll} to the full rising zone with $u_t=(t-600)/600$ gave $(\hat\beta_0,\hat\beta_1)=(1.300,-1.407)$. The resulting prior fault probability rose from 0.078 at minute 101 to 0.408 at minute 996 (Fig.~\ref{fig:record}). The subsequent jump to a fully faulty operating zone is imposed by the segmentation. Extrapolating the fitted logistic curve would not give that jump.
+
+To isolate the value of time-varying mixing, we divided the rising zone into eight successive blocks of 112 samples. For each held-out block, we fitted both the time-varying model and a constant-weight model ($\beta_1=0$) on the other seven, keeping the endpoint densities identical. At nominal bandwidth the sums of held-out log densities were $-2472.08$ and $-2501.61$, respectively. The gain of 29.53 nats corresponds to 0.033 nats per sample. The time-varying fit gained most at the beginning and end of the transition, where a single mixing proportion misrepresents prevalence. It lost 0.56 and 0.09 nats in blocks four and five. Total gains at $\kappa=0.8$ and 1.2 were 29.55 and 29.50 nats. These comparisons condition on the original boundaries and include information from later times. They measure retrospective fit within one transition.
+
+For each bandwidth, we concatenated the held-out responsibilities in time order. The three sequences assign 188, 188 and 186 samples to the fault component, giving 146, 146 and 144 runs. We use these sequences and the original sequence as the four members of $\scen$. None supplies independent truth about process safety. Their differences allow us to ask whether a setting remains feasible when the reference changes.
+
+\subsection{How the choice of index changes the diagnosis}
+
+Consider an unfiltered trip point of 437.2~K without a deadband, the threshold reported in Section~2.6 of \citet{asaadi2026}. The alarm is inactive at 708 of the 896 rising-zone samples. Under the source allocation, 695 of these quiet samples coincide with normal behaviour and 13 with faulty behaviour. The same replay therefore gives
+\begin{equation}
+ \underbrace{\frac{708}{896}}_{\text{silence in RZ}}
+ =
+ \underbrace{\frac{695}{896}}_{\text{correct silence}}
+ +\underbrace{\frac{13}{896}}_{\text{joint miss}},
+ \qquad
+ \underbrace{\frac{13}{201}}_{\text{miss given fault}}=6.47\%.
+ \label{eq:empirical}
+\end{equation}
+Calling 79.02\% of the transition a missed alarm would answer the question of continuous coverage from onset. It would give a misleading impression of the proportion of individual faulty samples that the alarm failed to cover. With soft allocation the inferred faulty exposure becomes 208.35 sample equivalents and $M_{\RZ}$ becomes 10.61\%. Small fault probabilities on many otherwise quiet samples account for part of the difference.
+
+The analytical calculation leads to the same distinction. At 437.2~K the anchored densities give $P(h)=0.9918$ and $Q(h)=0.0659$. Under the full transition fit, $S_t$ falls from 0.920 to 0.614 while the conditional miss probability stays at 0.0659. Under the independence approximation in Eq.~\eqref{eq:aad}, the mean delay from the start of the rising zone is 11.17~min. An abrupt switch to $q$ at the same starting time gives $\Delta Q(h)/(1-Q(h))=0.071$~min. These expectations describe different hypothetical sequences. The actual first crossing on this record occurs at minute 101, giving zero observed delay under both unfiltered settings with $h=437.2\K$ and $d\in\{0,2\}\K$. A single first crossing cannot validate either mean.
+
+\subsection{Joint choice of trip point, deadband and filter}
+
+We replayed the ten displayed trip points in Figure~2.21 of \citet{asaadi2026}, using their one-decimal values as exact candidate settings. Combining them with $d\in\{0,1,2,3,4\}\K$ and $m\in\{1,2,3,5\}$ gives 200 configurations. All settings start inactive at minute zero. The illustrative specification limits false occupancy to 2\%, missed occupancy to 10\% and uncovered runs to 5\%. With $H=1$, a run requires a new warning at onset or one minute later if it persists. These limits define a design example. They have no status as plant safety requirements or industry recommendations.
+
+\begin{table}[tbp]
+\centering
+\caption{Replay results for selected settings. $F$, $M$ and $E$ are the maxima in Eq.~\eqref{eq:worst}, in percent. $L$ counts fresh annunciations over the full record. Only the two rows marked yes satisfy the illustrative limits on the coarse grid.}
+\label{tab:design}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrrrrrl@{}}
+\toprule
+$h$ (K)& $d$ (K)&$m$&$F$&$M$&$E$&$L$&Feasible\\
+\midrule
+436.1&0&1&2.85&5.83&2.78&161&No\\
+436.7&0&1&1.63&8.88&1.32&161&Yes\\
+437.2&0&1&1.12&10.61&3.97&157&No\\
+437.2&1&1&1.33&10.001&3.97&152&No\\
+\textbf{437.2}&\textbf{2}&\textbf{1}&1.82&9.20&3.97&\textbf{150}&Yes\\
+437.2&3&1&2.61&8.76&5.30&145&No\\
+437.2&0&2&1.77&75.00&79.45&42&No\\
+437.2&0&5&2.41&87.38&94.04&22&No\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Only two settings satisfy all three limits (Table~\ref{tab:design}). The 436.7~K comparator without memory produces 161 starts. At 437.2~K with a 2~K deadband the alarm clears at 435.2~K and produces 150 starts. Both use unfiltered temperature. The latter wins on the count objective, although the former has lower values of all three error measures. The highest false occupancy for the selected design comes from the widest kernel fit, whereas the highest missed occupancy and uncovered fraction come from the source responsibilities. Using the widest kernel fit alone would admit eight designs and select 437.8~K with a 3~K deadband and 141 starts. This setting fails the multiple-allocation test.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/feasibility.pdf}
+\caption{Design feasibility for unfiltered temperature. Each letter identifies a violated limit on false occupancy (F), missed occupancy (M) or uncovered runs (E). Numbers give the annunciation count for feasible cells. Tests use unrounded scores. The 1~K deadband at 437.2~K exceeds the missed occupancy limit by only 0.0013 percentage points.}
+\label{fig:grid}
+\end{figure}
+
+Figure~\ref{fig:grid} identifies which constraint rules out each unfiltered alternative. The distribution of the saved annunciations matters. At 437.2~K the zero-deadband rule produces 0, 146 and 11 starts in the normal, rising and fault zones. The 2~K deadband produces 0, 145 and 5. Six of the seven avoided starts thus occur after the transition. The deadband keeps the alarm active through brief returns below the trip point. Under the source allocation it covers three additional faulty samples in the rising zone but also remains active on three additional normal samples. Under this allocation both settings warn at the start of 142 of 151 runs and one minute later for three more. Six runs lack a timely warning. The reduction in messages is primarily a reduction in re-annunciation during persistent fault operation.
+
+Figure~\ref{fig:support} shows how these active and inactive samples enter the two error series. At minutes 666 and 667 the normal responsibilities are 0.455 and 0.252. The alarm stays quiet on both fault assignments. At minute 681 the temperature has fallen below the trip point, but the alarm remains active above its clearance limit. This contributes one normal sample in alarm without adding a new start. Treating the gaps in either series as correctly classified samples would inflate the corresponding exposure.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=\linewidth]{figures/support.pdf}
+\caption{Intermittent support of the two hard-assignment error indicators for $h=437.2\K$, $d=2\K$ and $m=1$. The dashed line in (a) is the allocation cut. In (b) and (c) a dot at zero indicates a correct decision. An empty position excludes the sample from the denominator. Shading links the two missed samples and one false occupancy sample to their normal responsibilities.}
+\label{fig:support}
+\end{figure}
+
+Filtering has a different effect. At 437.2~K, a two-sample average without a deadband reduces the count from 157 to 42 and delays the first rising-zone annunciation by 106~min. Of the 120 one-sample runs under the source assignment, just three receive a warning at onset. Across runs of all lengths the same filter leaves 118 of 151 uncovered. Its worst fraction, 116 of 146, occurs under an alternative allocation. Even the lowest $E$ over all 50 settings with $m=2$ is 33.11\%. The corresponding minima for $m=3$ and $m=5$ are 66.44\% and 72.19\%. This excludes every smoothed setting from the example specification.
+
+\subsection{A one-minute disagreement that changes the alarm decision}
+\label{sec:event}
+At minute 586 the temperature drops to 436.35~K between readings of 444.13 and 444.73~K (Fig.~\ref{fig:example}). Its source normal responsibility is 0.427, whereas the nominal held-out fit gives 0.827. At a cut of 0.5, the source identifies a single run from minutes 585 to 589. The alternative fit identifies two runs separated by one normal sample.
+
+\begin{figure}[tbp]
+ \centering
+ \includegraphics[width=\linewidth]{figures/runs.pdf}
+ \caption{Two interpretations of a temperature dip at minute 586. Coloured cells in the first two rows of (b) indicate a fault assignment. Coloured cells in the lower rows indicate an active alarm at $h=437.2\K$. White circles mark fresh annunciations. The 2~K deadband prevents a new warning at minute 587.}
+ \label{fig:example}
+\end{figure}
+
+With a 2~K deadband the alarm remains active at minute 586. From the source perspective this is continuous coverage. From the alternative perspective the next episode begins at 587 without a fresh warning. Indeed, this is the only uncovered run for this setting in each of the three alternative allocations. With no deadband, the alarm clears at 586 and trips again at 587. The operational value of that second message depends on whether the operator must take a new action. This is a question that the temperature trace cannot settle.
+
+\subsection{Sensitivity to requirements and search resolution}
+
+Table~\ref{tab:sensitivity} separates the effects of the design specification and the statistical interpretation. Requiring a warning at onset leaves the 2~K deadband setting with nine uncovered source runs rather than six. Tightening the allowed uncovered fraction to 2\% at the original deadline also favours the 436.7~K setting. Reducing the false occupancy limit to 1\% or the missed occupancy limit to 7.5\% makes the coarse search infeasible. Changing the cut to 0.6 includes more ambiguous observations as fault samples. This changes the run boundaries even though the soft occupancy scores are unchanged.
+
+\begin{table}[tbp]
+\centering
+\caption{One-at-a-time changes from the illustrative specification. A dash indicates an empty feasible set. All selected designs use $m=1$.}
+\label{tab:sensitivity}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Change & Feasible & $h$ (K) & $d$ (K) & $L$\\
+\midrule
+Reference specification & 2 & 437.2 & 2 & 150\\
+Immediate warning, $H=0$ & 1 & 436.7 & 0 & 161\\
+Uncovered runs $\leq 2\%$ & 1 & 436.7 & 0 & 161\\
+False occupancy $\leq 1\%$ & 0 & -- & -- & --\\
+Missed occupancy $\leq 7.5\%$ & 0 & -- & -- & --\\
+Allocation cut $\tau=0.4$ & 2 & 437.2 & 2 & 150\\
+Allocation cut $\tau=0.6$ & 1 & 436.7 & 0 & 161\\
+Refined grid & 22 & 437.0 & 2 & 150\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+We finally searched 51 trip points from 435 to 440~K in 0.1~K increments, nine deadbands from 0 to 4~K in 0.5~K increments and the same four averaging lengths. Of 1,836 settings, 22 satisfied the limits and six tied at 150 starts. The tie rule selected $h=437.0\K$, $d=2\K$ and $m=1$, with $F=1.92\%$, $M=8.84\%$ and $E=3.31\%$. The finer grid changes the preferred trip point by 0.2~K without changing the minimum number of starts. Shifting every coarse trip point by $+0.05$ or $-0.05$~K left the winning grid position, deadband and count unchanged, although the negative shift admitted a third configuration. The unrounded scores matter near a feasibility boundary.
