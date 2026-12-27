@@ -10,7 +10,7 @@ In stationary normal operation, the equilibrium active probability is $[1-P(h)]/
  \frac{\AAD}{\Delta}=
  \sum_{k=b}^{c-1}\prod_{i=b}^{k}G_i(h)
  +\left(\prod_{i=b}^{c-1}G_i(h)\right)\frac{Q(h)}{1-Q(h)} .
- \label{eq:finite}
+\label{eq:finite}
 \end{equation}
 The last term assumes continuation in the fault zone indefinitely.
 
@@ -20,14 +20,17 @@ For independent Gaussian component draws with means $\mu_p,\mu_q$ and variances 
 \end{equation}
 This is the probability of $k$ normal draws in a full window. Conditional on their number, the sum of observations is Gaussian. For $d=0$ the probability of no alarm is
 \begin{equation}
- \Prob(Y_t\le h)=
+ \begin{split}
+ &\Prob(Y_t\le h)\\
+ &\quad={}
  \sum_{k=0}^{m} C_{t,k}\,
  \Phi\!\left(\frac{mh-k\mu_p-(m-k)\mu_q}
  {\sqrt{k\sigma_p^2+(m-k)\sigma_q^2}}\right),
+ \end{split}
 \end{equation}
 where $\Phi$ is the standard normal distribution function. This lower tail describes silence at a single time. A delay calculation would need the joint law of overlapping windows. The reactor replay does not impose Gaussian component densities or use this marginal expression to estimate delay.
 
-\section{Reactor balances and nominal parameters}
+\section{Reactor balances and\newline nominal parameters}
 \label{app:cstr}
 
 In the source simulation, $C$ is reactant concentration, $T_r$ is reactor temperature, $T_c$ is coolant temperature, and subscript $i$ denotes an inlet. Write $Q_v$ for feed flow and $Q_c$ for coolant flow. With $k=k_0\exp[-E_a/(RT_r)]$, the balances in Eqs.~(2.38)--(2.40) of \citet{asaadi2026} are
@@ -35,7 +38,8 @@ In the source simulation, $C$ is reactant concentration, $T_r$ is reactor temper
  \dot C &= (Q_v/V)(C_i-C)-a kC+\nu_1,\\
  \dot T_r &= (Q_v/V)(T_i-T_r)
  -\frac{a\Delta H_r kC}{\rho C_p}
- -\frac{\xi UA(T_r-T_c)}{\rho C_p V}+\nu_2,\\
+ \notag\\
+ &\quad{}-\frac{\xi UA(T_r-T_c)}{\rho C_p V}+\nu_2,\\
  \dot T_c &= (Q_c/V_c)(T_{ci}-T_c)
  +\frac{\xi UA(T_r-T_c)}{\rho_c C_{pc}V_c}+\nu_3 .
 \end{align}

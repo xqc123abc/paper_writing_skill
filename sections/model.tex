@@ -1,16 +1,18 @@
 \section{Modelling intermittent fault exposure}
 \label{sec:model}
 
-\subsection{Two measurement populations and three operating zones}
+\subsection{Two measurement populations and\newline three operating zones}
 
 Let $X_t$ denote the temperature at sample $t=0,\ldots,T$, with sampling interval $\Delta$. Let $Z_t=0$ indicate a draw from the normal density $p$ and $Z_t=1$ a draw from the fault density $q$. We consider an intermittent disturbance that eventually becomes persistent. Following \citet[Chap.~2]{asaadi2026}, define a normal operating zone (NOZ) $\NZ=\{t:t<b\}$, a rising zone (RZ) $\RZ=\{t:b\leq t<c\}$ and a fault zone (FZ) $\FZ=\{t:t\geq c\}$ within the record. The measurement density is
 \begin{equation}
- f_t(x)=\alpha_t p(x)+(1-\alpha_t)q(x),\quad
- \alpha_t=\begin{cases}
+ \begin{aligned}
+ f_t(x)&=\alpha_t p(x)+(1-\alpha_t)q(x),\\
+ \alpha_t&=\begin{cases}
   1 & t\in\NZ,\\
   \operatorname{logit}^{-1}(\beta_0+\beta_1 u_t) & t\in\RZ,\\
   0 & t\in\FZ,
  \end{cases}
+ \end{aligned}
  \label{eq:mix}
 \end{equation}
 where $\operatorname{logit}^{-1}(v)=1/(1+e^{-v})$, $u_t$ is a scaled time coordinate and $\beta_1\leq0$. The two changes of zone may introduce jumps in $\alpha_t$. The rising quantity is the probability of the faulty component. Individual temperatures can return to the normal range throughout this interval. There is no third component density for the transition.
@@ -23,16 +25,24 @@ The posterior probability of a normal sample is
 \end{equation}
 Within the rising zone, the posterior log odds equal the prior log odds plus $\log[p(x_t)/q(x_t)]$. A single hot observation can reverse the odds in favour of a fault and a subsequent cooler reading can reverse them again. The slow variation in $\alpha_t$ is thus compatible with frequent switches of the assigned state $\hat Z_t=\ind\{\gamma_t<\tau\}$. The allocation cut $\tau$ is distinct from the temperature trip point $h$.
 
-\begin{figure}[tbp]
+Figure~\ref{fig:workflow} shows how these two thresholds enter the design. For each combination of trip point $h$, deadband width $d$ and averaging window $m$, we replay the alarm logic once using only current and past temperatures. At each sample, $A_t$ indicates whether the alarm is active and $B_t$ records a new annunciation whenever the alarm switches from inactive to active.
+
+The inferred states serve only as a reference for offline assessment. We use $\gamma_t$ to estimate the fraction of normal exposure spent in alarm and $1-\gamma_t$ to estimate the fraction of faulty exposure spent without an alarm. Applying the cut $\tau$ to $\gamma_t$ identifies the fault runs in $\RZ$. For each run, we check for a fresh annunciation within $H$ sampling intervals of onset and no later than the last sample of the run. If a deadband prevents the alarm from clearing between two runs, the alarm can remain active ($A_t=1$) throughout the second run without a fresh annunciation ($B_t=0$).
+
+\begin{figure*}[!t]
 \centering
-\resizebox{\linewidth}{!}{\input{figures/workflow}}
-\caption{Offline assessment and operational alarm logic. The upper path infers exposure from the temperature record. The lower path replays the signals available to a controller. Only the selected comparator, deadband and optional averaging filter are needed during operation.}
+\includegraphics[width=\linewidth]{figures/workflow.pdf}
+\caption[Offline design of a high-temperature alarm for intermittent faults]{Offline design of a high-temperature alarm for intermittent faults.
+(a) State inference and causal alarm replay use the same temperature record.
+(b) Under the nominal held-out fit ($\tau=0.5$), the dip to $436.35\K$ at minute~586 separates two fault runs. With $h=437.2\K$, $d=2\K$ and $m=1$, the alarm stays active through the dip. Only the first of the two marked response windows ($H=1$) contains a fresh start.
+(c) The limits on false occupancy, missed occupancy and the fraction of uncovered runs apply under every state assignment.
+(d) Of the two feasible settings on the illustrative coarse grid, the one marked with a tick has fewer starts over the full record.}
 \label{fig:workflow}
-\end{figure}
+\end{figure*}
 
 \subsection{Estimating the transition from a single record}
 \label{sec:fit}
-Figure~\ref{fig:workflow} separates the reference used to evaluate a setting from the signals available to that setting. We use two sources of state information. The first is the responsibility sequence reported for the reactor. The second is a family of fits that keep the two endpoint densities fixed when estimating the transition. These fits test whether the decision depends on how much of the variation the densities absorb.
+We use two sources of state information. The first is the responsibility sequence reported for the reactor. The second is a family of fits that keep the two endpoint densities fixed when estimating the transition. These fits test whether the decision depends on how much of the variation the densities absorb.
 
 The preliminary fit uses the logistic expression over the entire record, before the endpoints of Eq.~\eqref{eq:mix} are imposed. The original procedure initialises $p$ and $q$ from the first and last tenths of the record, respectively. It alternates Eq.~\eqref{eq:resp}, a weighted kernel update for the two densities and a fractional-response logistic regression of $\gamma_t$ on time \Thesis. For example, with $K$ a standard Gaussian kernel and $s_p$ a bandwidth, the normal density update is
 \begin{equation}
@@ -46,11 +56,10 @@ For zone assignment we use a small positive tolerance $\eta$. Take $b$ as the fi
 
 For the alternative fits we anchor $p$ to $\NZ$ and $q$ to $\FZ$ using equal weights within each zone. With these densities held fixed, we estimate the mixing coefficients on training samples $I\subseteq\RZ$ by maximising
 \begin{equation}
- \ell_I(\beta)=\sum_{t\in I}\log\{\alpha_t(\beta)\widehat p(x_t)
-                    +[1-\alpha_t(\beta)]\widehat q(x_t)\}.
+ \ell_I(\beta)=\sum_{t\in I}\log \widehat f_t(x_t\,;\beta).
  \label{eq:ll}
 \end{equation}
-Fixing the endpoints prevents the transition observations from reshaping both component densities. It also makes the fit sensitive to contaminated endpoints. We vary the bandwidths and withhold contiguous blocks of the transition to assess this dependence. The state at a held-out time still depends on the observed temperature through Eq.~\eqref{eq:resp}. This procedure assesses a measurement distribution and supplies alternative allocations for replay. It cannot recover independent fault labels.
+Here $\widehat f_t$ substitutes the two endpoint estimates into Eq.~\eqref{eq:mix}. Fixing the endpoints prevents the transition observations from reshaping both component densities. It also makes the fit sensitive to contaminated endpoints. We vary the bandwidths and withhold contiguous blocks of the transition to assess this dependence. The state at a held-out time still depends on the observed temperature through Eq.~\eqref{eq:resp}. This procedure assesses a measurement distribution and supplies alternative allocations for replay. It cannot recover independent fault labels.
 
 \subsection{What does a missed alarm measure during the transition?}
 \label{sec:indices}
@@ -68,8 +77,10 @@ This definition answers a legitimate question when a standing intervention is re
 \end{align}
 Subtracting gives
 \begin{equation}
- S_t-J_{M,t}=\alpha_t P(h),\qquad
- S_t-Q(h)=\alpha_t[P(h)-Q(h)].
+ \begin{aligned}
+ S_t-J_{M,t}&=\alpha_t P(h),\\
+ S_t-Q(h)&=\alpha_t[P(h)-Q(h)].
+ \end{aligned}
  \label{eq:gap}
 \end{equation}
 The first difference is the probability of correctly remaining silent on a normal sample. The second compares silence with a component-conditional miss probability. If $P(h)>Q(h)$, then $S_t$ decreases as the fault becomes more prevalent, even though $Q(h)$ is constant and $J_{M,t}$ increases. Interpreting the decrease in $S_t$ as an improvement in fault detection would attribute a change in the composition of the process to the alarm logic.
@@ -80,9 +91,11 @@ A probability curve and an estimate on a realised trajectory have different time
 
 For example, two adjacent times may have nearly identical values of $\alpha_t$ but different assigned states. If the alarm is inactive at both times, the first can represent a correct silence and the second a miss. For a set $B$ of samples and normal weights $w_t$, define
 \begin{equation}
- F_B=\frac{\sum_{t\in B}w_t A_t}{\sum_{t\in B} w_t},
- \qquad
- M_B=\frac{\sum_{t\in B}(1-w_t)(1-A_t)}{\sum_{t\in B}(1-w_t)}.
+ \begin{aligned}
+ F_B&=\frac{\sum_{t\in B}w_t A_t}{\sum_{t\in B} w_t},
+ \\
+ M_B&=\frac{\sum_{t\in B}(1-w_t)(1-A_t)}{\sum_{t\in B}(1-w_t)}.
+ \end{aligned}
  \label{eq:soft}
 \end{equation}
 A ratio is reported only for a positive denominator. With $w_t=1-\hat Z_t$ these are the hard-assignment FAR and MAR. With $w_t=\gamma_t$ they measure alarm occupancy per unit of inferred normal exposure and silent occupancy per unit of inferred faulty exposure. Soft weights retain uncertainty near the allocation cut. They generally give contributions at every rising-zone sample. Multiplying them by the prior probabilities again would count the prevalence twice.

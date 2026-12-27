@@ -1,11 +1,12 @@
 % Overleaf: choose main.tex, pdfLaTeX, BibTeX, full TeX Live.
-\documentclass[preprint,12pt,nonatbib]{elsarticle}
+\documentclass[final,5p,twocolumn,nonatbib]{elsarticle}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{microtype,amsmath,amssymb,booktabs,graphicx,tabularx}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{flushend}
 \usepackage[hidelinks]{hyperref}
+% Keep manual heading breaks as spaces in PDF bookmarks.
+\pdfstringdefDisableCommands{\def\newline{ }}
 \usepackage[natbibapa]{apacite}
 \journal{Control Engineering Practice}
 \renewcommand{\topfraction}{.9}
@@ -26,30 +27,31 @@
 \newcommand{\MAR}{\mathrm{MAR}}
 \newcommand{\AAD}{\mathrm{AAD}}
 \newcommand{\Thesis}{\citep[Chap.~2]{asaadi2026}}
-\definecolor{ink}{HTML}{163851}
-\definecolor{ocean}{HTML}{007567}
-\definecolor{clay}{HTML}{A23C15}
 \setlength{\emergencystretch}{1.5em}
 \begin{document}
 \begin{frontmatter}
-\title{Designing high-temperature alarms for intermittent faults with time-varying mixtures and episode constraints}
+\title{Designing high-temperature alarms for intermittent faults\\with time-varying mixtures and episode constraints}
 \input{authors}
 \begin{abstract}
-A reactor alarm can remain active across two fault episodes yet warn the operator only once. We distinguish the onset of abnormal operation from the expression of a fault at each sample. A time-varying mixture estimates normal and faulty exposure during the transition. We minimise annunciations subject to limits on false alarm occupancy, missed alarm occupancy and the fraction of inferred fault runs without a timely new warning. The constraints apply across alternative state assignments. In a 20-hour simulated stirred-tank reactor record reconstructed from two dissertation figures, 120 of 151 inferred runs lasted one sample. Time-varying mixing improved the held-out log score by 29.53 nats over constant mixing across eight blocks. With illustrative limits of 2\%, 10\% and 5\%, respectively, two of 200 settings were feasible. A 437.2~K trip point with a 2~K deadband minimised the count at 150 starts on this grid. Requiring a warning at onset instead of allowing one minute selected 436.7~K without a deadband. This change illustrates how the required operator response shapes the design. The results depend on model-derived labels in a single simulation.
+A high-temperature alarm can stay active across two fault episodes while warning the operator only once. We distinguish the onset of intermittent operation from the individual excursions that may require action. A time-varying mixture estimates normal and faulty exposure. We minimise annunciations subject to limits on false occupancy, missed occupancy and the fraction of inferred fault runs without a timely new warning. The constraints apply across alternative state assignments. For independent Gaussian measurements with equal variance, lengthening the averaging window at fixed normal false occupancy reduces missed occupancy during a persistent shift but reduces the probability of a fresh warning for an isolated fault. In a 20-hour simulated reactor record reconstructed from dissertation figures, 120 of 151 inferred runs lasted one sample. At 437.2~K a two-sample average reduced timely warnings for these runs from 115 to three. Both rules covered 30 of 31 longer runs within one minute. Only two of 200 settings met illustrative limits of 2\% false occupancy, 10\% missed occupancy and 5\% uncovered runs. A 437.2~K trip point with a 2~K deadband minimised the count at 150 starts. Requiring immediate warning selected 436.7~K without a deadband and increased the count to 161. These results show how the required operator response affects the choice of alarm memory.
 \end{abstract}
 \begin{keyword}
 Process alarm management \sep Intermittent faults \sep Time-varying mixture models \sep Alarm deadbands \sep Constrained optimisation \sep Stirred-tank reactor
 \end{keyword}
 \end{frontmatter}
+\raggedbottom
 \input{sections/introduction}
 \input{sections/related}
 \input{sections/model}
 \input{sections/design}
+\input{sections/benchmark}
 \input{sections/case}
 \input{sections/discussion}
 \input{sections/declarations}
 \appendix
 \input{sections/appendix}
+\renewcommand{\bibfont}{\small\interlinepenalty=10000\relax}
+\setlength{\bibsep}{2pt plus 0.5pt minus 0.5pt}
 \bibliographystyle{apacite}
 \bibliography{references}
 \end{document}

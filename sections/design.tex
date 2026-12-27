@@ -4,12 +4,14 @@
 \subsection{Replay of the alarm logic}
 
 A setting $\theta=(h,d,m)$ comprises an upper trip point $h$, a non-negative deadband width $d$ and a positive integer averaging length $m$. With $k_t=\min(m,t+1)$, define
-\begin{align}
- Y_t&=\frac{1}{k_t}\sum_{i=0}^{k_t-1}x_{t-i},&
- A_t&=\ind\{Y_t>h-dA_{t-1}\},&
+\begin{equation}
+ \begin{aligned}
+ Y_t&=\frac{1}{k_t}\sum_{i=0}^{k_t-1}x_{t-i},\\
+ A_t&=\ind\{Y_t>h-dA_{t-1}\},\\
  B_t&=(1-A_{t-1})A_t .
+ \end{aligned}
  \label{eq:logic}
-\end{align}
+\end{equation}
 Here $A_{-1}=0$. An inactive alarm trips above $h$. An active alarm clears at or below $h-d$. A fresh annunciation corresponds to $B_t=1$. The running mean uses only available measurements during initialisation. The replay carries both the filter history and the alarm state through zone and evaluation-block boundaries. Resetting either at an inferred fault onset would give the controller access to the event it is meant to detect.
 
 \subsection{First warning and recurrent warnings}
@@ -34,24 +36,55 @@ A one-sample run has only one opportunity for warning, irrespective of $H$. A wa
 \subsection{Design across alternative allocations}
 
 Let $\scen$ index plausible sequences of normal responsibilities. Each sequence $s$ gives the weights in Eq.~\eqref{eq:soft} within $\RZ$ and the runs for Eq.~\eqref{eq:run} at the common cut $\tau$. In $\NZ$ and $\FZ$ the assumed weights are one and zero, respectively. For each setting, define
-\begin{align}
- F(\theta)&=\max\{F_{\NZ},\max_{s\in\scen} F_{\RZ}^{(s)}\},&
- M(\theta)&=\max\{M_{\FZ},\max_{s\in\scen} M_{\RZ}^{(s)}\},\notag\\
- E(\theta)&=\max_{s\in\scen}E_H^{(s)},&
+\begin{equation}
+ \begin{aligned}
+ F(\theta)&=\max\{F_{\NZ},\max_{s\in\scen} F_{\RZ}^{(s)}\},\\
+ M(\theta)&=\max\{M_{\FZ},\max_{s\in\scen} M_{\RZ}^{(s)}\},\\
+ E(\theta)&=\max_{s\in\scen}E_H^{(s)},\\
  L(\theta)&=\sum_{t=0}^{T}B_t .
+ \end{aligned}
  \label{eq:worst}
-\end{align}
+\end{equation}
 The maxima keep a long, readily detected permanent fault from compensating for missed intermittent episodes. They also prevent a favourable allocation for one index from hiding a violation under another. The finite set $\scen$ describes sensitivity to specified modelling choices. Its envelope has no confidence level.
 
 For fixed limits $(f_{\max},m_{\max},e_{\max})$ and a set $\settings$ of available configurations, solve
 \begin{equation}
  \begin{aligned}
  \underset{\theta\in\settings}{\operatorname{minimise}}\quad &L(\theta)\\
- \text{subject to}\quad &F(\theta)\le f_{\max},\quad M(\theta)\le m_{\max},
- \quad E(\theta)\le e_{\max}.
+ \text{subject to}\quad &F(\theta)\le f_{\max},\\
+ &M(\theta)\le m_{\max},\\
+ &E(\theta)\le e_{\max}.
  \end{aligned}
  \label{eq:selection}
 \end{equation}
 First replay each candidate once. Then score the stored alarm sequence under every allocation and remove any setting that violates a limit. Among those with the fewest starts, prefer the smallest $E$, then $M$, then $F$, followed by smaller $m$, $d$ and $h$, in that order. This tie rule gives priority to recurrence coverage at equal message count. Enumeration returns a global minimiser on the specified finite set or an explicit infeasibility result. Running sums of the input and of $B_t$ make the work proportional to $|\settings||\scen|(T+1)$ after fitting.
 
 An engineer can change a response limit without redefining any individual score. In particular, adding an extreme trip point to the search cannot rescale the performance of settings already assessed. The limit on $F$ concerns the fraction of normal exposure spent in alarm. It is distinct from a limit on messages per hour. The count $L$ is comparable across candidates because the replay horizon is identical.
+
+\subsection{Which deadbands can be ruled out before replay?}
+\label{sec:screen}
+
+For a fixed trip point and averaging length, increasing the deadband can preserve an active alarm and remove a new start. It cannot create a new start. This observation gives a useful restriction on the search and clarifies what an engineer can expect from retuning the clearance limit.
+
+Consider two widths $0\leq d_1\leq d_2$ and use superscripts to distinguish the two alarm sequences. They share the same $Y_t$ and initial state. If $A_{t-1}^{(1)}\leq A_{t-1}^{(2)}$, then $h-d_2 A_{t-1}^{(2)}\leq h-d_1 A_{t-1}^{(1)}$. Equation~\eqref{eq:logic} preserves the ordering by induction. Now suppose that $B_t^{(2)}=1$. The wider deadband was inactive at $t-1$, so both alarms were inactive. Both trip because $Y_t>h$. Thus, at every sample,
+\begin{equation}
+ A_t^{(1)}\leq A_t^{(2)},\qquad
+ B_t^{(1)}\geq B_t^{(2)} .
+ \label{eq:pathorder}
+\end{equation}
+In particular, a warning lost by widening the deadband cannot reappear at another time unless the narrower rule also starts at that time.
+
+All weights in Eq.~\eqref{eq:soft} are non-negative, and the response windows in Eq.~\eqref{eq:run} are fixed independently of the candidate. Consequently $F$ and $E$ are non-decreasing in $d$, whereas $M$ and $L$ are non-increasing. The order holds for each allocation, so taking the maxima in Eq.~\eqref{eq:worst} preserves it. No distributional assumption on the temperature sequence is needed.
+
+For a given pair $(h,m)$, let $\D$ denote its ordered set of available widths. Define
+\begin{equation}
+\begin{aligned}
+ d_{\rm lo}&=\min\{d\in\D:M(d)\leq m_{\max}\},\\
+ d_{\rm hi}&=\max\{d\in\D:F(d)\leq f_{\max},\\
+ &\hspace{35mm} E(d)\leq e_{\max}\}.
+\end{aligned}
+\label{eq:interval}
+\end{equation}
+An empty defining set or $d_{\rm lo}>d_{\rm hi}$ excludes the pair. Otherwise all available widths between the two bounds are feasible. The largest feasible width achieves the minimum count for this pair. When several widths give that count, the tie rule still applies to all of them, because a smaller width may have better coverage or less false occupancy.
+
+A simple implementation starts with the smallest available width for each $(h,m)$. A violation of either $F$ or $E$ rules out all larger widths immediately. A violation of $M$ alone leaves open the possibility of recovery through additional deadband. This distinction is important when filtering removes a short excursion. If the direct comparison of the filtered series with $h$ yields no new start in a response window, adjusting the clearance limit cannot rescue that window. Changing $m$ or $h$ can move the crossing times, so the same exclusion rule does not extend to those parameters.
